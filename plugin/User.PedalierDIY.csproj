@@ -62,8 +62,15 @@
     <Compile Include="Ui.cs" />
     <Compile Include="CurveEditor.cs" />
     <Compile Include="PedalierControl.cs" />
+    <Compile Include="PedalierPages.cs" />
     <Compile Include="PedalierPlugin.cs" />
     <Compile Include="Updater.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Page Include="Styles.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

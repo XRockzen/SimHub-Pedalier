@@ -145,7 +145,7 @@ namespace User.PedalierDIY
             _state = LinkState.Searching;
             var pref = PreferredPort;
             var candidates = string.IsNullOrEmpty(pref) || pref == "AUTO" ? FindPedalPorts() : new List<string> { pref };
-            if (candidates.Count == 0) LastError = "pédalier introuvable (branché ? firmware à jour ?)";
+            if (candidates.Count == 0) LastError = "Aucun pédalier trouvé. Branchez-le en USB.";
             foreach (var name in candidates)
             {
                 if (_stop || !WantConnected) break;
@@ -177,7 +177,7 @@ namespace User.PedalierDIY
                 var hello = Request("HELLO", 1500);
                 if (hello.Final == null || !hello.Final.StartsWith("OK " + DeviceId))
                 {
-                    LastError = name + " : ce n'est pas un pédalier DIY";
+                    LastError = name + " n'est pas un pédalier DIY.";
                     Close(null);
                     return false;
                 }
@@ -228,7 +228,7 @@ namespace User.PedalierDIY
                 catch (TimeoutException) { continue; }
                 catch (Exception)
                 {
-                    if (!_closing) { SimHub.Logging.Current.Warn("[PedalierDIY] Liaison perdue"); Close("pédalier débranché"); }
+                    if (!_closing) { SimHub.Logging.Current.Warn("[PedalierDIY] Liaison perdue"); Close("Pédalier débranché."); }
                     return;
                 }
                 line = line.Trim();

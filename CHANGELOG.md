@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.1.0 — firmware 1.0.0
+
+**Plugin SimHub**
+- Nouvelle interface, au même design que TeamPace : trois onglets (Pédales, Calibration, Pédalier), un menu à gauche, une page à droite.
+- Un réglage agit dès qu'on le change : plus de case « Appliquer en direct » ni de bouton « Envoyer ».
+- « Enregistrer » et « Annuler » restent visibles sur toutes les pages, avec un rappel tant que ce n'est pas enregistré.
+- Les pannes s'affichent avec quoi faire ; ce qui va bien ne s'affiche plus.
+- Survoler un point de la courbe donne sa valeur exacte.
+
 ## v1.0.0 — firmware 1.0.0
 
 Première version.

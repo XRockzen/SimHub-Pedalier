@@ -11,7 +11,6 @@ namespace User.PedalierDIY
     {
         public string Port = "AUTO";       // "AUTO" = recherche par identifiant USB
         public bool AutoConnect = true;
-        public bool LiveApply = true;      // envoi immédiat des modifications (RAM du pédalier)
     }
 
     [PluginDescription("Pédalier DIY (AS5600 + NAU7802) : calibration, linéarisation, courbes, zones mortes, filtrage et diagnostic, enregistrés dans le pédalier")]

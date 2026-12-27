@@ -264,10 +264,10 @@ namespace User.PedalierDIY
             if (boot == null)
             {
                 link.WantConnected = true;
-                return "Le pédalier n'est pas passé en mode programmation. Débranche-le, rebranche-le et réessaie.";
+                return "Le pédalier n'est pas passé en mode programmation. Débranchez-le, rebranchez-le et réessayez.";
             }
 
-            progress("Écriture du firmware (" + boot + ")… ne débranche pas le pédalier");
+            progress("Écriture du firmware (" + boot + ")… ne débranchez pas le pédalier");
             string output;
             int code = RunAvrdude(avrdude, string.Format("-C \"{0}\" -p atmega32u4 -c avr109 -P {1} -b 57600 -D -U flash:w:{2}:i",
                 conf, boot, Path.GetFileName(hex)), Path.GetDirectoryName(hex), out output);
@@ -276,19 +276,19 @@ namespace User.PedalierDIY
             if (code != 0)
             {
                 var last = output.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).LastOrDefault() ?? "";
-                return "L'écriture a échoué (" + last + "). Relance la mise à jour : le pédalier ne risque rien.";
+                return "L'écriture a échoué (" + last + "). Relancez la mise à jour : le pédalier ne risque rien.";
             }
 
             progress("Redémarrage du pédalier…");
             var until = DateTime.UtcNow.AddSeconds(15);
             while (link.State != LinkState.Connected && DateTime.UtcNow < until) Thread.Sleep(200);
-            if (link.State != LinkState.Connected) return "Firmware écrit, mais le pédalier ne répond pas encore : débranche-le et rebranche-le.";
+            if (link.State != LinkState.Connected) return "Firmware écrit, mais le pédalier ne répond pas encore. Débranchez-le et rebranchez-le.";
 
             // Nouveau format de configuration : le pédalier est reparti sur ses valeurs d'usine
             var diag = link.Request("DIAG", 1500).Final ?? "";
             if (backup != null && diag.Contains("SRC=USINE"))
             {
-                progress("Restauration de tes réglages…");
+                progress("Restauration de vos réglages…");
                 foreach (var c in backup.DiffCommands(null)) link.Request(c, c.Contains(" SPS ") ? 3000 : 1500);
                 link.Request("SAVE", 3000);
             }

@@ -4,25 +4,25 @@ Pédalier de simracing fait maison : accélérateur à capteur magnétique **AS5
 
 ## Installation (utilisateur)
 
-1. Télécharge **`User.PedalierDIY.dll`** dans la [dernière release](https://github.com/XRockzen/SimHub-Pedalier/releases/latest).
-2. Ferme SimHub et copie la DLL dans le dossier de SimHub (souvent `C:\Program Files (x86)\SimHub`).
-3. Lance SimHub, accepte d'activer le plugin, puis ouvre **Pédalier DIY** dans le menu de gauche.
-4. Branche le pédalier : le voyant passe au vert. Fais la calibration (onglet **Calibration**), puis **Enregistrer dans le pédalier**.
+1. Téléchargez **`User.PedalierDIY.dll`** dans la [dernière release](https://github.com/XRockzen/SimHub-Pedalier/releases/latest).
+2. Fermez SimHub et copiez la DLL dans le dossier de SimHub (souvent `C:\Program Files (x86)\SimHub`).
+3. Lancez SimHub, acceptez d'activer le plugin, puis ouvrez **Pédalier DIY** dans le menu de gauche.
+4. Branchez le pédalier : le voyant passe au vert. Relevez les positions dans **Calibration**, puis cliquez **Enregistrer** en haut à droite.
 
 ### Mises à jour
 
-- **Plugin** : au démarrage de SimHub, un bandeau propose la nouvelle version. Clique **Installer**, puis redémarre SimHub.
-- **Pédalier** : quand un nouveau firmware est publié, le bandeau (ou l'onglet **Diagnostic**) propose **Mettre à jour le pédalier**. Le firmware est écrit par le câble USB en une vingtaine de secondes ; les réglages enregistrés sont conservés. Si ça échoue, relance : le pédalier ne risque rien.
+- **Plugin** : au démarrage de SimHub, un bandeau propose la nouvelle version. Cliquez **Installer**, puis redémarrez SimHub.
+- **Pédalier** : quand un nouveau firmware est publié, le bandeau (ou la page **Pédalier › Mises à jour**) propose de l'installer. Le firmware est écrit par le câble USB en une vingtaine de secondes ; les réglages enregistrés sont conservés. Si ça échoue, relancez : le pédalier ne risque rien.
 
 ## Fonctions
 
-| Onglet | Contenu |
+| Onglet | Pages |
 |---|---|
-| En direct | Valeur brute, calibrée et envoyée au jeu, pour chaque pédale |
-| Calibration | Assistant 0 % / 100 %, mesure du pic du frein, valeurs à la main, linéarisation de l'accélérateur |
-| Réglages | Courbe de réponse à la souris (+ préréglages), zones mortes, lissage, hystérésis, filtres du frein, re-tare |
-| Profils | Jeux de réglages sur le PC, export / import |
-| Diagnostic | Aimant, fréquences de mesure, erreurs, versions et mises à jour |
+| Pédales | *En direct* : ce que reçoit le jeu. *Accélérateur*, *Frein* : courbe de réponse à la souris, zones mortes, filtrage. *Profils* : jeux de réglages sur le PC |
+| Calibration | *Course* : 0 % et 100 % de chaque pédale. *Linéarisation* de l'accélérateur. *Zéro automatique* du frein |
+| Pédalier | *Connexion*, *État* des capteurs, *Mises à jour* du plugin et du firmware |
+
+Un réglage agit dès qu'on le change. **Enregistrer** le garde dans le pédalier, même débranché ; **Annuler** revient au dernier enregistrement.
 
 Propriétés SimHub (dashboards, overlays) : `PedalierPlugin.Accelerateur`, `PedalierPlugin.Frein` (en %), `…Calibre`, `…Brut`, `PedalierPlugin.Connecte`, `PedalierPlugin.CapteursOK`.
 
@@ -48,10 +48,13 @@ firmware/carte/           carte Arduino « Pedalier DIY » (nom USB, PID 0x80F0)
 firmware/build_firmware.ps1   compile le .hex sans l'IDE
 plugin/                   plugin SimHub (C# 5, .NET Framework 4.8)
 plugin/build.ps1          compile le plugin avec le MSBuild de Windows (-Deploy : copie dans SimHub)
-plugin/tools/render_ui.ps1    rendu hors écran des onglets (vérification sans SimHub)
+plugin/tools/render_ui.ps1    rendu hors écran de chaque page (vérification sans SimHub)
+plugin/tools/test_ui.ps1      teste que chaque contrôle change le bon réglage
+plugin/tools/check_design.ps1 contrôle le respect du guide de design
 release.ps1               publie une version (plugin + firmware) sur GitHub
 ```
 
+- **Interface** : elle suit le [guide de design des plugins SimHub](https://github.com/XRockzen/SimHub-TeamPace/blob/main/docs/GUIDE-DESIGN.md). Couleurs et composants sont dans `Ui.cs` et `Styles.xaml`, nulle part ailleurs.
 - **Carte Arduino** : copier `firmware/carte/pedalier` dans `Documents\Arduino\hardware\`, redémarrer l'IDE, choisir « Pedalier DIY (Pro Micro 5V) ». Bibliothèques : *Joystick* (MHeironimus) et *SparkFun Qwiic Scale NAU7802*.
 - **Plugin** : aucun Visual Studio nécessaire, `plugin\build.ps1` utilise le MSBuild livré avec Windows.
 - **Publier** : `.\release.ps1 -Version x.y.z -Notes "..."`. Penser à augmenter `FW_VERSION` dans `Pedalier.ino` quand le firmware change, et `CFG_VERSION` si le format des réglages change (le plugin sauvegarde et restaure alors les réglages pendant la mise à jour).

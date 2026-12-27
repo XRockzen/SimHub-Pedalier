@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -12,28 +11,30 @@ namespace User.PedalierDIY
     /// </summary>
     internal sealed class CurveEditor : FrameworkElement
     {
-        private const double Pad = 28;
+        private const double Left = 48, Bottom = 40, Top = 8, Right = 12;
         private int[] _curve = Curves.Linear();
-        private int _drag = -1;
+        private int _drag = -1, _hover = -1;
         private readonly Brush _color;
-        private readonly Pen _gridPen = new Pen(Ui.Line, 1);
-        private readonly Pen _diagPen = new Pen(Ui.Faint, 1) { DashStyle = DashStyles.Dash };
+        private readonly Pen _gridPen = Ui.Pen(Ui.GridLine.Color, 1);
+        private readonly Pen _axisPen = Ui.Pen(Ui.Axis.Color, 1);
         private readonly Pen _curvePen;
+        private readonly Pen _livePen = Ui.Pen(Ui.Ink.Color, 1);
         private double _liveX = double.NaN, _liveY = double.NaN;
 
         /// <summary>Levé pendant le glissement et au lâcher (courbe modifiée par l'utilisateur).</summary>
         public event Action<int[]> CurveChanged;
 
-        public CurveEditor(Brush color, double size = 250)
+        /// <summary>Point survolé ou déplacé : « 50 % → 30 % », ou une chaîne vide.</summary>
+        public event Action<string> PointShown;
+
+        public CurveEditor(int axis)
         {
-            _color = color;
-            _curvePen = new Pen(color, 2);
-            Width = size;
-            Height = size;
+            _color = Ui.AxisBrush(axis);
+            _curvePen = Ui.Pen(Ui.AxisColor(axis), 2);
+            Height = 320;
+            Width = 332;
+            HorizontalAlignment = HorizontalAlignment.Left;
             Cursor = Cursors.Hand;
-            _gridPen.Freeze();
-            _diagPen.Freeze();
-            _curvePen.Freeze();
         }
 
         public int[] Curve
@@ -51,7 +52,7 @@ namespace User.PedalierDIY
             InvalidateVisual();
         }
 
-        private Rect Plot { get { return new Rect(Pad, 8, Math.Max(10, ActualWidth - Pad - 8), Math.Max(10, ActualHeight - Pad - 8)); } }
+        private Rect Plot { get { return new Rect(Left, Top, Math.Max(10, ActualWidth - Left - Right), Math.Max(10, ActualHeight - Bottom - Top)); } }
 
         private Point ToScreen(double x, double y)
         {
@@ -59,24 +60,33 @@ namespace User.PedalierDIY
             return new Point(r.Left + x * r.Width, r.Bottom - y * r.Height);
         }
 
+        private static FormattedText Label(string text)
+        {
+            return new FormattedText(text, Ui.Fr, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, Ui.Muted, 1.0);
+        }
+
         protected override void OnRender(DrawingContext dc)
         {
+            // Toute la surface réagit à la souris, pas seulement les traits
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, ActualHeight));
             var r = Plot;
-            dc.DrawRectangle(Ui.Panel, null, r);
-            var tf = new Typeface("Segoe UI");
-            for (int i = 0; i <= 10; i++)
+            for (int i = 0; i <= 4; i++)
             {
-                double f = i / 10.0;
-                dc.DrawLine(_gridPen, ToScreen(f, 0), ToScreen(f, 1));
-                dc.DrawLine(_gridPen, ToScreen(0, f), ToScreen(1, f));
-                if (i % 5 == 0)
-                {
-                    var lbl = new FormattedText((i * 10).ToString(), CultureInfo.CurrentCulture, FlowDirection.LeftToRight, tf, 10, Ui.Muted, 1.0);
-                    dc.DrawText(lbl, new Point(ToScreen(f, 0).X - lbl.Width / 2, r.Bottom + 3));
-                    dc.DrawText(lbl, new Point(r.Left - lbl.Width - 5, ToScreen(0, f).Y - lbl.Height / 2));
-                }
+                double f = i / 4.0;
+                var pen = i == 0 ? _axisPen : _gridPen;
+                dc.DrawLine(pen, ToScreen(f, 0), ToScreen(f, 1));
+                dc.DrawLine(pen, ToScreen(0, f), ToScreen(1, f));
+                var lbl = Label((i * 25).ToString());
+                dc.DrawText(lbl, new Point(ToScreen(f, 0).X - lbl.Width / 2, r.Bottom + 4));
+                dc.DrawText(lbl, new Point(r.Left - lbl.Width - 6, ToScreen(0, f).Y - lbl.Height / 2));
             }
-            dc.DrawLine(_diagPen, ToScreen(0, 0), ToScreen(1, 1));
+            var xName = Label("Position de la pédale (%)");
+            dc.DrawText(xName, new Point(r.Left + (r.Width - xName.Width) / 2, r.Bottom + 21));
+            var yName = Label("Envoyé au jeu (%)");
+            var at = new Point(2, r.Top + (r.Height + yName.Width) / 2);
+            dc.PushTransform(new RotateTransform(-90, at.X, at.Y));
+            dc.DrawText(yName, at);
+            dc.Pop();
 
             var geo = new StreamGeometry();
             using (var ctx = geo.Open())
@@ -87,21 +97,30 @@ namespace User.PedalierDIY
             geo.Freeze();
             dc.DrawGeometry(null, _curvePen, geo);
             for (int i = 0; i < 11; i++)
-                dc.DrawEllipse(i == _drag ? Brushes.White : _color, null, ToScreen(i / 10.0, _curve[i] / 10000.0), 4.5, 4.5);
+            {
+                bool on = i == _drag || (_drag < 0 && i == _hover);
+                dc.DrawEllipse(on ? Ui.Text : _color, null, ToScreen(i / 10.0, _curve[i] / 10000.0), on ? 6 : 4.5, on ? 6 : 4.5);
+            }
 
             if (!double.IsNaN(_liveX))
             {
                 var p = ToScreen(Math.Max(0, Math.Min(1, _liveX)), Math.Max(0, Math.Min(1, _liveY)));
-                dc.DrawEllipse(Ui.Amber, new Pen(Brushes.Black, 1), p, 5.5, 5.5);
+                dc.DrawEllipse(Ui.Amber, _livePen, p, 5.5, 5.5);
             }
+        }
+
+        private int NearestPoint(Point pos)
+        {
+            var r = Plot;
+            int i = (int)Math.Round((pos.X - r.Left) / r.Width * 10);
+            return i < 0 || i > 10 ? -1 : i;
         }
 
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
             var pos = e.GetPosition(this);
-            var r = Plot;
-            int i = (int)Math.Round((pos.X - r.Left) / r.Width * 10);
-            if (i < 0 || i > 10) return;
+            int i = NearestPoint(pos);
+            if (i < 0) return;
             _drag = i;
             CaptureMouse();
             MoveTo(pos);
@@ -110,7 +129,13 @@ namespace User.PedalierDIY
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            if (_drag >= 0) MoveTo(e.GetPosition(this));
+            if (_drag >= 0) { MoveTo(e.GetPosition(this)); return; }
+            Show(NearestPoint(e.GetPosition(this)));
+        }
+
+        protected override void OnMouseLeave(MouseEventArgs e)
+        {
+            if (_drag < 0) Show(-1);
         }
 
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
@@ -127,10 +152,20 @@ namespace User.PedalierDIY
             var r = Plot;
             double y = (r.Bottom - pos.Y) / r.Height;
             int v = (int)Math.Round(Math.Max(0, Math.Min(1, y)) * 200) * 50;   // pas de 0,5 %
-            if (v == _curve[_drag]) return;
+            bool changed = v != _curve[_drag];
             _curve[_drag] = v;
+            _hover = -1;
+            Show(_drag);
+            if (changed) Raise();
+        }
+
+        private void Show(int i)
+        {
+            if (i == _hover) return;
+            _hover = i;
             InvalidateVisual();
-            Raise();
+            var h = PointShown;
+            if (h != null) h(i < 0 ? "" : Ui.Unit(i * 10, 0, "%") + " → " + Ui.Pct(_curve[i] / 10000.0));
         }
 
         private void Raise()
